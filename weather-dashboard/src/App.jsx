@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 
-const location = {
-  name: 'Seattle, WA',
-  latitude: 47.6062,
-  longitude: -122.3321,
-}
+const cities = [
+  { name: 'Seattle, WA', lat: 47.6062, lon: -122.3321 },
+  { name: 'New York, NY', lat: 40.7128, lon: -74.006 },
+  { name: 'Chicago, IL', lat: 41.8781, lon: -87.6298 },
+  { name: 'Miami, FL', lat: 25.7617, lon: -80.1918 },
+]
 
 function App() {
   const [status, setStatus] = useState('loading')
@@ -13,6 +14,7 @@ function App() {
   const [forecast, setForecast] = useState([])
   const [current, setCurrent] = useState(null)
   const [retryCount, setRetryCount] = useState(0)
+  const [currentCity, setCurrentCity] = useState(cities[0])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -20,10 +22,12 @@ function App() {
     async function loadWeather() {
       setStatus('loading')
       setError('')
+      setCurrent(null)
+      setForecast([])
 
       try {
         const pointResponse = await fetch(
-          `https://api.weather.gov/points/${location.latitude},${location.longitude}`,
+          `https://api.weather.gov/points/${currentCity.lat},${currentCity.lon}`,
           {
             signal: controller.signal,
             headers: { Accept: 'application/geo+json' },
@@ -76,7 +80,7 @@ function App() {
 
     loadWeather()
     return () => controller.abort()
-  }, [retryCount])
+  }, [currentCity, retryCount])
 
   const statusText = {
     loading: 'Loading forecast…',
@@ -89,10 +93,24 @@ function App() {
       <header className="topbar">
         <div>
           <p className="label">Weather Dashboard</p>
-          <h1>{location.name}</h1>
+          <h1>{currentCity.name}</h1>
         </div>
         <p className="status" role="status">{statusText}</p>
       </header>
+
+      <nav className="city-picker" aria-label="Choose a city">
+        {cities.map((city) => (
+          <button
+            type="button"
+            key={city.name}
+            className={city.name === currentCity.name ? 'active' : ''}
+            aria-pressed={city.name === currentCity.name}
+            onClick={() => setCurrentCity(city)}
+          >
+            {city.name}
+          </button>
+        ))}
+      </nav>
 
       <section className="current-card" aria-label="Current forecast">
         {current ? (
